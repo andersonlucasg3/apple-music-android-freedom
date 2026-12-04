@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,7 +103,7 @@ internal fun SearchScreen(
         ) {
             if (query.isEmpty()) {
                 Text(
-                    text = "Buscar músicas, álbuns, artistas e playlists",
+                    text = stringResource(R.string.search_placeholder),
                     color = TextSecondary,
                     fontSize = 18.sp,
                     lineHeight = 24.sp,
@@ -147,29 +148,32 @@ internal fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SearchPill(
-                label = "Teclado",
+                label = stringResource(R.string.keyboard),
                 modifier = Modifier.focusRequester(buttonsFocus),
                 onClick = { keyboard?.show() },
             )
             SearchPill(
-                label = "Limpar",
+                label = stringResource(R.string.clear),
                 enabled = query.isNotEmpty() || results.isNotEmpty(),
                 onClick = { onQueryChange("") },
             )
-            SearchPill(label = "Abrir busca do app original", onClick = onOpenEngineSearch)
+            SearchPill(
+                label = stringResource(R.string.open_original_search),
+                onClick = onOpenEngineSearch,
+            )
             if (error != null) {
-                SearchPill(label = "Tentar de novo", onClick = onRetry)
+                SearchPill(label = stringResource(R.string.retry), onClick = onRetry)
             }
         }
 
         when {
-            busy -> SearchMessage("Buscando…")
+            busy -> SearchMessage(stringResource(R.string.searching))
             error != null -> SearchMessage(error)
             query.trim().length >= MIN_QUERY_LENGTH && results.isEmpty() ->
-                SearchMessage("Nada encontrado")
+                SearchMessage(stringResource(R.string.nothing_found))
 
             results.isEmpty() -> SearchMessage(
-                "Digite pelo menos 2 letras. A busca usa o catálogo do Apple Music.",
+                stringResource(R.string.search_minimum_length, MIN_QUERY_LENGTH),
             )
 
             else -> LazyColumn(
@@ -182,7 +186,14 @@ internal fun SearchScreen(
                     if (group.isEmpty()) continue
                     item(key = "header-${kind.name}", contentType = "header") {
                         Text(
-                            text = kind.label,
+                            text = stringResource(
+                                when (kind) {
+                                    SearchKind.SONG -> R.string.search_songs
+                                    SearchKind.ALBUM -> R.string.search_albums
+                                    SearchKind.ARTIST -> R.string.search_artists
+                                    SearchKind.PLAYLIST -> R.string.search_playlists
+                                },
+                            ),
                             color = TextSecondary,
                             fontSize = 13.sp,
                             lineHeight = 18.sp,

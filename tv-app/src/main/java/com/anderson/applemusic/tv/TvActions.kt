@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,23 +63,32 @@ internal fun ActionsSheet(
     onClose: () -> Unit,
 ) {
     val playback by playbackFlow.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val actions = playback.customActions
     val entries = buildList {
         actions.forEach { action ->
             add(
                 SheetEntry(
-                    title = action.title.ifBlank { action.action },
+                    title = action.localizedTitle(context),
                     action = action,
                     onClick = { onAction(action) },
                 ),
             )
         }
-        add(SheetEntry(title = "Fechar", onClick = onClose))
+        add(SheetEntry(title = context.getString(R.string.close), onClick = onClose))
     }
     SheetPanel(
-        title = "Ações",
-        subtitle = playback.title.ifBlank { "Nada tocando" },
-        emptyHint = if (actions.isEmpty()) "Nenhuma ação anunciada para esta faixa" else null,
+        title = stringResource(R.string.actions),
+        subtitle = if (playback.title.isBlank()) {
+            stringResource(R.string.nothing_playing)
+        } else {
+            playback.title
+        },
+        emptyHint = if (actions.isEmpty()) {
+            stringResource(R.string.no_actions_for_track)
+        } else {
+            null
+        },
         entries = entries,
     )
 }
@@ -92,6 +102,7 @@ internal fun CardMenuSheet(
     onClose: () -> Unit,
 ) {
     val playback by playbackFlow.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val libraryAction = playback.customActions.firstOrNull {
         it.action == TvViewModel.ACTION_ADD_TO_LIBRARY
     }
@@ -99,8 +110,8 @@ internal fun CardMenuSheet(
         if (item.playable) {
             add(
                 SheetEntry(
-                    title = "Criar estação",
-                    hint = "Toca o item e inicia uma rádio",
+                    title = context.getString(R.string.create_station),
+                    hint = context.getString(R.string.create_station_hint),
                     action = playback.customActions.firstOrNull {
                         it.action == TvViewModel.ACTION_CREATE_STATION
                     },
@@ -110,18 +121,20 @@ internal fun CardMenuSheet(
             if (libraryAction != null) {
                 add(
                     SheetEntry(
-                        title = "Adicionar à Biblioteca",
+                        title = context.getString(R.string.add_to_library),
                         action = libraryAction,
                         onClick = { onAction(TvViewModel.ACTION_ADD_TO_LIBRARY) },
                     ),
                 )
             }
         }
-        add(SheetEntry(title = "Fechar", onClick = onClose))
+        add(SheetEntry(title = context.getString(R.string.close), onClick = onClose))
     }
     SheetPanel(
         title = item.title,
-        subtitle = item.subtitle.ifBlank { if (item.playable) "Item da sessão" else "" },
+        subtitle = item.subtitle.ifBlank {
+            if (item.playable) context.getString(R.string.session_item) else ""
+        },
         emptyHint = null,
         entries = entries,
     )
@@ -290,7 +303,7 @@ private fun SheetRow(
             }
         }
         Text(
-            text = "ENTER",
+            text = stringResource(R.string.enter_key),
             color = TextSecondary,
             fontSize = 12.sp,
             lineHeight = 16.sp,

@@ -67,6 +67,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -216,7 +218,9 @@ fun TvApp(viewModel: TvViewModel = viewModel()) {
                             )
                         } else {
                             when (state.phase) {
-                                ConnectionPhase.CONNECTING -> CenteredMessage("Conectando ao Apple Music…")
+                                ConnectionPhase.CONNECTING -> CenteredMessage(
+                                    stringResource(R.string.connecting_to_apple_music),
+                                )
                                 ConnectionPhase.FAILED -> ErrorPane(state.error, viewModel::retry)
                                 ConnectionPhase.CONNECTED -> {
                                     val top = state.stack.lastOrNull()
@@ -310,7 +314,7 @@ private fun Header(
         }
         HeaderIconButton(
             iconRes = R.drawable.ic_search,
-            description = "Busca",
+            description = stringResource(R.string.search),
             selected = searchOpen,
             onClick = onSearch,
         )
@@ -411,6 +415,12 @@ private fun PlayerChip(
     onOpen: () -> Unit,
 ) {
     val hasTrack = playback.hasSession && playback.title.isNotBlank()
+    val appName = stringResource(R.string.app_name)
+    val artistOrAlbum = when {
+        playback.artist.isNotBlank() -> playback.artist
+        playback.album.isNotBlank() -> playback.album
+        else -> appName
+    }
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (focused) 1.04f else 1f,
@@ -457,7 +467,11 @@ private fun PlayerChip(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.widthIn(max = 210.dp)) {
             Text(
-                text = if (hasTrack) playback.title else "Nada tocando",
+                text = if (hasTrack) {
+                    playback.title
+                } else {
+                    stringResource(R.string.nothing_playing)
+                },
                 color = if (hasTrack) TextPrimary else TextSecondary,
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
@@ -466,11 +480,7 @@ private fun PlayerChip(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (hasTrack) {
-                    playback.artist.ifBlank { playback.album }.ifBlank { "Apple Music" }
-                } else {
-                    "Apple Music"
-                },
+                text = if (hasTrack) artistOrAlbum else appName,
                 color = TextSecondary,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
@@ -543,7 +553,7 @@ private fun SectionRow(
         }
         when {
             section.loading -> Text(
-                text = "Carregando…",
+                text = stringResource(R.string.loading),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -604,14 +614,14 @@ private fun SeeAllCard(count: Int, onClick: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = "Ver tudo",
+                text = stringResource(R.string.see_all),
                 color = TextPrimary,
                 fontSize = 15.sp,
                 lineHeight = 19.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "$count itens",
+                text = pluralStringResource(R.plurals.item_count, count, count),
                 color = TextSecondary,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -629,15 +639,15 @@ private fun LevelGrid(
     onItemMenu: (BrowseItem, FocusRequester) -> Unit,
 ) {
     if (failed) {
-        CenteredMessage("Não foi possível carregar “$title”")
+        CenteredMessage(stringResource(R.string.could_not_load_item, title))
         return
     }
     if (items == null) {
-        CenteredMessage("Carregando…")
+        CenteredMessage(stringResource(R.string.loading))
         return
     }
     if (items.isEmpty()) {
-        CenteredMessage("Nada por aqui")
+        CenteredMessage(stringResource(R.string.nothing_here))
         return
     }
     val columnState = rememberLazyListState()
@@ -876,7 +886,13 @@ private fun TvCard(
                 )
                 // One secondary line only: the subtitle, or the "Tocar" hint for a
                 // playable-only item (they never show together).
-                val secondary = item.subtitle.ifEmpty { if (item.playable) "Tocar" else "" }
+                val secondary = if (item.subtitle.isNotEmpty()) {
+                    item.subtitle
+                } else if (item.playable) {
+                    stringResource(R.string.play)
+                } else {
+                    ""
+                }
                 if (secondary.isNotEmpty()) {
                     Text(
                         text = secondary,
@@ -944,7 +960,7 @@ private fun NowPlayingScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "TOCANDO AGORA",
+                    text = stringResource(R.string.now_playing),
                     color = Accent,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -953,7 +969,11 @@ private fun NowPlayingScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = playback.title.ifBlank { "Nada tocando" },
+                    text = if (playback.title.isBlank()) {
+                        stringResource(R.string.nothing_playing)
+                    } else {
+                        playback.title
+                    },
                     color = TextPrimary,
                     fontSize = 36.sp,
                     lineHeight = 42.sp,
@@ -964,7 +984,11 @@ private fun NowPlayingScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = playback.artist.ifBlank { "Apple Music" },
+                    text = if (playback.artist.isBlank()) {
+                        stringResource(R.string.app_name)
+                    } else {
+                        playback.artist
+                    },
                     color = TextSecondary,
                     fontSize = 20.sp,
                     lineHeight = 26.sp,
@@ -988,13 +1012,15 @@ private fun NowPlayingScreen(
                 ) {
                     PlayerButton(
                         iconRes = R.drawable.ic_prev,
-                        description = "Anterior",
+                        description = stringResource(R.string.previous_track),
                         size = 60.dp,
                         onClick = onPrevious,
                     )
                     PlayerButton(
                         iconRes = if (playback.playing) R.drawable.ic_pause else R.drawable.ic_play,
-                        description = if (playback.playing) "Pausar" else "Tocar",
+                        description = stringResource(
+                            if (playback.playing) R.string.pause else R.string.play,
+                        ),
                         modifier = Modifier.focusRequester(playFocus),
                         size = 80.dp,
                         iconSize = 36.dp,
@@ -1003,7 +1029,7 @@ private fun NowPlayingScreen(
                     )
                     PlayerButton(
                         iconRes = R.drawable.ic_next,
-                        description = "Próxima",
+                        description = stringResource(R.string.next_track),
                         size = 60.dp,
                         onClick = onNext,
                     )
@@ -1015,13 +1041,13 @@ private fun NowPlayingScreen(
                 ) {
                     if (stationAction != null) {
                         PlayerPill(
-                            label = stationAction.title.ifBlank { "Criar estação" },
+                            label = stationAction.localizedTitle(LocalContext.current),
                             accent = true,
                             onClick = { onAction(stationAction) },
                         )
                     }
                     PlayerPill(
-                        label = "Ações",
+                        label = stringResource(R.string.actions),
                         leading = "•••",
                         modifier = Modifier.focusRequester(actionsButtonFocus),
                         onClick = onOpenActions,
@@ -1037,7 +1063,7 @@ private fun NowPlayingScreen(
             }
         }
         Text(
-            text = "Pressione voltar para fechar",
+            text = stringResource(R.string.press_back_to_close),
             color = TextSecondary,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -1402,7 +1428,7 @@ private fun ErrorPane(message: String?, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = message ?: "Falha ao conectar ao Apple Music",
+            text = message ?: stringResource(R.string.connection_failed),
             color = TextPrimary,
             fontSize = 24.sp,
             lineHeight = 30.sp,
@@ -1410,7 +1436,7 @@ private fun ErrorPane(message: String?, onRetry: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Verifique se o Apple Music está instalado e se a sessão de mídia está ativa.",
+            text = stringResource(R.string.check_apple_music_installation),
             color = TextSecondary,
             fontSize = 15.sp,
             lineHeight = 21.sp,
@@ -1429,7 +1455,12 @@ private fun ErrorPane(message: String?, onRetry: () -> Unit) {
                 .clickable { onRetry() }
                 .padding(horizontal = 24.dp, vertical = 12.dp),
         ) {
-            Text("Tentar de novo", color = TextPrimary, fontSize = 15.sp, lineHeight = 20.sp)
+            Text(
+                stringResource(R.string.retry),
+                color = TextPrimary,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+            )
         }
     }
 }

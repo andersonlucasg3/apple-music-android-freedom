@@ -10,6 +10,12 @@ private APIs). It browses the Android Auto tree exposed under `__AUTO_ROOT__`
 The app declares `android:sharedUserId="com.apple.android"` and must be signed with
 the Morphe certificate, otherwise the media service refuses the connection.
 
+## Languages
+
+The TV interface follows the device language. Portuguese is the default, and Polish
+is available when the device language is set to Polish. Labels and catalog content
+provided by the Apple Music engine remain in the language supplied by that engine.
+
 ## Project layout
 
 - `:core` — shared, UI-agnostic library (`com.anderson.applemusic.core`): the

@@ -1,5 +1,6 @@
 package com.anderson.applemusic.tv
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -32,12 +33,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.anderson.applemusic.core.update.UpdatePhase
+import com.anderson.applemusic.core.update.UpdateStep
 import com.anderson.applemusic.core.update.UpdateUiState
 
 /**
@@ -68,7 +72,7 @@ internal fun UpdatesChip(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Verificar atualizações",
+            text = stringResource(R.string.update_check),
             color = if (focused) TextPrimary else TextSecondary,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -92,6 +96,7 @@ internal fun UpdateOverlay(
 ) {
     if (state.phase == UpdatePhase.IDLE) return
 
+    val context = LocalContext.current
     val dismissible = state.phase != UpdatePhase.DOWNLOADING &&
         state.phase != UpdatePhase.INSTALLING
     BackHandler(enabled = dismissible) { onDismiss() }
@@ -110,88 +115,138 @@ internal fun UpdateOverlay(
         ) {
             when (state.phase) {
                 UpdatePhase.CHECKING -> {
-                    Title("Verificando atualizações…")
-                    Body("Consultando a última release no GitHub.")
+                    Title(stringResource(R.string.update_checking))
+                    Body(stringResource(R.string.update_check_description))
                     ButtonsRow {
-                        DialogButton("Cancelar", primary = false, onClick = onCancel)
+                        DialogButton(
+                            stringResource(R.string.cancel),
+                            primary = false,
+                            onClick = onCancel,
+                        )
                     }
                 }
 
                 UpdatePhase.UP_TO_DATE -> {
-                    Title("Tudo em dia")
-                    Body("Você já está na versão mais recente (Apple Music $currentVersionName).")
+                    Title(stringResource(R.string.up_to_date))
+                    Body(stringResource(R.string.up_to_date_description, currentVersionName))
                     ButtonsRow {
-                        DialogButton("OK", primary = true, onClick = onDismiss, autoFocus = true)
+                        DialogButton(
+                            stringResource(R.string.close),
+                            primary = true,
+                            onClick = onDismiss,
+                            autoFocus = true,
+                        )
                     }
                 }
 
                 UpdatePhase.AVAILABLE -> {
                     val plan = state.plan
-                    Title("Atualização ${plan?.info?.version.orEmpty()} disponível")
-                    Body(buildString {
-                        append("Instalada: $currentVersionName. Nova: ")
-                        append(plan?.info?.version.orEmpty()).append(".")
-                    })
+                    Title(stringResource(R.string.update_available, plan?.info?.version.orEmpty()))
+                    Body(
+                        stringResource(
+                            R.string.update_versions,
+                            currentVersionName,
+                            plan?.info?.version.orEmpty(),
+                        ),
+                    )
                     Spacer(Modifier.height(8.dp))
                     plan?.steps?.forEach { step ->
                         Body(
-                            "• ${step.label} — ${formatSize(step.asset.size)}" +
-                                if (step.engine) " (engine, instalado primeiro)" else "",
+                            "• ${updateStepLabel(context, step)} — ${formatSize(context, step.asset.size)}" +
+                                if (step.engine) context.getString(R.string.engine_installed_first) else "",
                         )
                     }
                     if ((plan?.steps?.size ?: 0) > 1) {
                         Spacer(Modifier.height(6.dp))
-                        Body("O engine é atualizado primeiro; o sistema pede confirmação para cada APK.")
+                        Body(stringResource(R.string.update_steps_description))
                     }
                     ButtonsRow {
-                        DialogButton("Atualizar", primary = true, onClick = onInstall, autoFocus = true)
-                        DialogButton("Depois", primary = false, onClick = onDismiss)
+                        DialogButton(
+                            stringResource(R.string.update),
+                            primary = true,
+                            onClick = onInstall,
+                            autoFocus = true,
+                        )
+                        DialogButton(
+                            stringResource(R.string.later),
+                            primary = false,
+                            onClick = onDismiss,
+                        )
                     }
                 }
 
                 UpdatePhase.DOWNLOADING -> {
                     val plan = state.plan
                     val step = plan?.steps?.getOrNull(state.stepIndex)
-                    Title("Baixando atualização")
-                    Body(
-                        buildString {
-                            append(step?.label.orEmpty())
-                            step?.let { append(" — ${formatSize(it.asset.size)}") }
-                            if (plan != null) append(" (${state.stepIndex + 1}/${plan.steps.size})")
-                        },
-                    )
+                    Title(stringResource(R.string.downloading_update))
+                    if (step != null && plan != null) {
+                        Body(
+                            context.getString(
+                                R.string.download_step,
+                                updateStepLabel(context, step),
+                                formatSize(context, step.asset.size),
+                                state.stepIndex + 1,
+                                plan.steps.size,
+                            ),
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     ProgressBar(state.progress)
                     Spacer(Modifier.height(8.dp))
-                    Body(if (state.progress >= 0) "${state.progress}%" else "Baixando…")
+                    Body(
+                        if (state.progress >= 0) {
+                            stringResource(R.string.download_progress, state.progress)
+                        } else {
+                            stringResource(R.string.download_progress_unknown)
+                        },
+                    )
                     ButtonsRow {
-                        DialogButton("Cancelar", primary = false, onClick = onCancel)
+                        DialogButton(
+                            stringResource(R.string.cancel),
+                            primary = false,
+                            onClick = onCancel,
+                        )
                     }
                 }
 
                 UpdatePhase.INSTALLING -> {
-                    Title("Confirme a instalação")
-                    Body("O Android abriu o diálogo do sistema. Toque em “Instalar” para concluir.")
+                    Title(stringResource(R.string.confirm_installation))
+                    Body(stringResource(R.string.confirm_installation_description))
                     val plan = state.plan
                     if (plan != null && plan.steps.size > 1 && state.stepIndex == 0) {
                         Spacer(Modifier.height(6.dp))
-                        Body("Depois do engine, o app continua e instala ${plan.steps[1].label}.")
+                        Body(
+                            stringResource(
+                                R.string.install_next_app,
+                                updateStepLabel(context, plan.steps[1]),
+                            ),
+                        )
                     }
                 }
 
                 UpdatePhase.DONE -> {
-                    Title("Atualização instalada")
-                    Body("O app foi atualizado. Feche e abra novamente se ele não reiniciar sozinho.")
+                    Title(stringResource(R.string.update_installed))
+                    Body(stringResource(R.string.update_installed_description))
                     ButtonsRow {
-                        DialogButton("Fechar", primary = true, onClick = onDismiss, autoFocus = true)
+                        DialogButton(
+                            stringResource(R.string.close),
+                            primary = true,
+                            onClick = onDismiss,
+                            autoFocus = true,
+                        )
                     }
                 }
 
                 UpdatePhase.ERROR -> {
-                    Title("Não foi possível atualizar")
-                    Body(state.message ?: "Falha ao verificar, baixar ou instalar a atualização.")
+                    Title(stringResource(R.string.update_failed))
+                    Body(state.message ?: stringResource(R.string.update_failed_description))
                     ButtonsRow {
-                        DialogButton("Fechar", primary = true, onClick = onDismiss, autoFocus = true)
+                        DialogButton(
+                            stringResource(R.string.close),
+                            primary = true,
+                            onClick = onDismiss,
+                            autoFocus = true,
+                        )
                     }
                 }
 
@@ -292,5 +347,12 @@ private fun DialogButton(
     }
 }
 
-private fun formatSize(bytes: Long): String =
-    if (bytes <= 0) "tamanho desconhecido" else "%.1f MB".format(bytes / (1024.0 * 1024.0))
+private fun updateStepLabel(context: Context, step: UpdateStep): String =
+    context.getString(if (step.engine) R.string.update_engine_name else R.string.update_companion_name)
+
+private fun formatSize(context: Context, bytes: Long): String =
+    if (bytes <= 0) {
+        context.getString(R.string.unknown_size)
+    } else {
+        context.getString(R.string.size_in_megabytes, bytes / (1024.0 * 1024.0))
+    }

@@ -146,7 +146,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             _state.update {
                 it.copy(
                     phase = ConnectionPhase.FAILED,
-                    error = "Apple Music não instalado neste dispositivo",
+                    error = getApplication<Application>().getString(R.string.app_not_installed),
                 )
             }
             return
@@ -228,7 +228,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         searchBusy = false,
                         searchResults = emptyList(),
-                        searchError = "Não foi possível ler o token do Apple Music",
+                        searchError = getApplication<Application>().getString(R.string.token_unavailable),
                     )
                 }
 
@@ -258,14 +258,14 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun playSearchResult(result: SearchResult) {
         val before = _playback.value
-        showMessage("Tocando ${result.title}…")
+        showMessage(getApplication<Application>().getString(R.string.playing_track, result.title))
         viewModelScope.launch {
             for (candidate in result.mediaIdCandidates()) {
                 client.play(candidate)
                 if (awaitNewTrack(before)) return@launch
             }
             SearchClient.playInEngine(getApplication(), "${result.title} ${result.artist}".trim())
-            showMessage("Buscando no app do Apple Music…")
+            showMessage(getApplication<Application>().getString(R.string.searching_in_apple_music))
         }
     }
 
@@ -321,15 +321,23 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     fun runItemAction(item: BrowseItem, actionId: String) {
         closeItemMenu()
         showMessage(
-            if (actionId == ACTION_CREATE_STATION) "Criando estação…" else "Adicionando à Biblioteca…",
+            getApplication<Application>().getString(
+                if (actionId == ACTION_CREATE_STATION) {
+                    R.string.creating_station
+                } else {
+                    R.string.adding_to_library
+                },
+            ),
         )
         client.play(item.id)
         viewModelScope.launch {
             if (awaitAction(actionId)) {
                 client.sendCustomAction(actionId)
-                if (actionId == ACTION_ADD_TO_LIBRARY) showMessage("Adicionado à Biblioteca")
+                if (actionId == ACTION_ADD_TO_LIBRARY) {
+                    showMessage(getApplication<Application>().getString(R.string.added_to_library))
+                }
             } else {
-                showMessage("Indisponível para este item")
+                showMessage(getApplication<Application>().getString(R.string.item_unavailable))
             }
         }
     }
@@ -353,11 +361,18 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         return _playback.value.customActions.any { it.action == actionId }
     }
 
-    private fun feedbackFor(action: CustomAction): String = when {
-        action.action == ACTION_FAVORITE -> "Favorito aplicado"
-        action.action == ACTION_CREATE_STATION -> "Criando estação…"
-        action.title.isNotBlank() -> "${action.title} aplicado"
-        else -> "Ação enviada"
+    private fun feedbackFor(action: CustomAction): String {
+        val application = getApplication<Application>()
+        return when (action.action) {
+            ACTION_FAVORITE -> application.getString(R.string.favorite_applied)
+            ACTION_CREATE_STATION -> application.getString(R.string.creating_station)
+            ACTION_ADD_TO_LIBRARY -> application.getString(R.string.added_to_library)
+            else -> if (action.title.isNotBlank()) {
+                application.getString(R.string.action_applied, action.title)
+            } else {
+                application.getString(R.string.action_sent)
+            }
+        }
     }
 
     private fun showMessage(text: String) {
@@ -426,7 +441,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
                     _state.update {
                         it.copy(
                             phase = ConnectionPhase.FAILED,
-                            error = "Apple Music não expôs o catálogo de mídia",
+                            error = getApplication<Application>().getString(R.string.media_catalog_unavailable),
                         )
                     }
                     return
@@ -478,7 +493,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
                 add(
                     Section(
                         id = "$tabId#play",
-                        title = "Tocar agora",
+                        title = getApplication<Application>().getString(R.string.play_now),
                         items = playables,
                         loading = false,
                         direct = true,
